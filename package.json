@@ -1,0 +1,12 @@
+{
+  "name": "kijuki-finance-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kijuki Finance web app with authenticated server-side storage",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.4.1"
+  }
+}
