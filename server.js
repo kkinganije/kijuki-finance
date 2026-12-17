@@ -7,7 +7,7 @@ const Database = require('better-sqlite3');
 const ROOT = __dirname;
 const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
 const PORT = Number(process.env.PORT || 8765);
-const STORES = ['transactions', 'categories', 'sources', 'customers', 'settings'];
+const STORES = ['transactions', 'categories', 'sources', 'customers', 'settings', 'daily', 'monthly'];
 const SESSION_COOKIE = 'kijuki_session';
 const SESSION_TTL = 1000 * 60 * 60 * 24 * 30;
 const MAX_BODY_BYTES = 25 * 1024 * 1024;
@@ -29,9 +29,26 @@ if (!sessionSecret) {
 const db = new Database(path.join(DATA_DIR, 'kijuki-finance.sqlite'));
 db.pragma('journal_mode = WAL');
 db.pragma('synchronous = NORMAL');
+const existing = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='records'").get();
+if (existing && /CHECK/i.test(existing.sql)) {
+  db.exec('BEGIN');
+  try {
+    db.exec('ALTER TABLE records RENAME TO records_old');
+    db.exec(`CREATE TABLE records (
+      store TEXT NOT NULL,
+      id TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      PRIMARY KEY (store, id)
+    )`);
+    db.exec('INSERT INTO records (store, id, payload, updated_at) SELECT store, id, payload, updated_at FROM records_old');
+    db.exec('DROP TABLE records_old');
+    db.exec('COMMIT');
+  } catch (error) { db.exec('ROLLBACK'); throw error; }
+}
 db.exec(`
   CREATE TABLE IF NOT EXISTS records (
-    store TEXT NOT NULL CHECK (store IN ('transactions','categories','sources','customers','settings')),
+    store TEXT NOT NULL,
     id TEXT NOT NULL,
     payload TEXT NOT NULL,
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
@@ -65,6 +82,33 @@ const importRecords = db.transaction((payload) => {
 });
 
 const loginAttempts = new Map();
+const rateCache = new Map();
+
+async function fetchJson(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error('Rate source unavailable');
+  return response.json();
+}
+
+async function usdToTzs(date) {
+  const today = new Date().toISOString().slice(0, 10);
+  const day = date > today ? today : date;
+  const cached = rateCache.get(day);
+  if (cached && (day < today || Date.now() - cached.at < 3600000)) return cached.value;
+  let value = null;
+  try {
+    const data = await fetchJson(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${day}/v1/currencies/usd.json`);
+    value = Number(data?.usd?.tzs);
+  } catch {}
+  if (!(value > 0)) {
+    const data = await fetchJson('https://open.er-api.com/v6/latest/USD');
+    value = Number(data?.rates?.TZS);
+  }
+  if (!(value > 0)) throw new Error('Rate source unavailable');
+  value = Math.round(value);
+  rateCache.set(day, { value, at: Date.now() });
+  return value;
+}
 
 function sendJson(res, status, value, headers = {}) {
   const body = Buffer.from(JSON.stringify(value));
@@ -228,6 +272,13 @@ async function handle(req, res) {
   if (pathname.startsWith('/api/')) {
     if (!verifySession(req)) return sendJson(res, 401, { error: 'Please sign in again.' });
     if (req.method !== 'GET' && !sameOrigin(req)) return sendJson(res, 403, { error: 'Origin is not allowed.' });
+
+    if (pathname === '/api/rate' && req.method === 'GET') {
+      const date = url.searchParams.get('date') || '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return sendJson(res, 400, { error: 'Invalid date.' });
+      try { return sendJson(res, 200, { date, rate: await usdToTzs(date) }); }
+      catch { return sendJson(res, 502, { error: 'Could not fetch the exchange rate. Enter it manually.' }); }
+    }
 
     if (pathname === '/api/data' && req.method === 'GET') {
       return sendJson(res, 200, getRemoteRecords());
