@@ -204,12 +204,12 @@ async function handle(req, res) {
     const now = Date.now();
     const attempts = loginAttempts.get(ip) || { count: 0, resetAt: now + 15 * 60 * 1000 };
     if (attempts.resetAt < now) { attempts.count = 0; attempts.resetAt = now + 15 * 60 * 1000; }
-    if (attempts.count >= 10) return sendJson(res, 429, { error: 'Majaribio mengi. Subiri dakika chache ujaribu tena.' });
+    if (attempts.count >= 10) return sendJson(res, 429, { error: 'Too many attempts. Wait a few minutes and try again.' });
     const body = await readJson(req);
     if (!safeEqual(body.username || '', APP_USERNAME) || !safeEqual(body.password || '', APP_PASSWORD)) {
       attempts.count += 1;
       loginAttempts.set(ip, attempts);
-      return sendJson(res, 401, { error: 'Jina la mtumiaji au password si sahihi.' });
+      return sendJson(res, 401, { error: 'Incorrect username or password.' });
     }
     loginAttempts.delete(ip);
     const token = signSession(APP_USERNAME);
@@ -226,7 +226,7 @@ async function handle(req, res) {
   }
 
   if (pathname.startsWith('/api/')) {
-    if (!verifySession(req)) return sendJson(res, 401, { error: 'Tafadhali ingia tena.' });
+    if (!verifySession(req)) return sendJson(res, 401, { error: 'Please sign in again.' });
     if (req.method !== 'GET' && !sameOrigin(req)) return sendJson(res, 403, { error: 'Origin is not allowed.' });
 
     if (pathname === '/api/data' && req.method === 'GET') {
@@ -264,7 +264,7 @@ async function handle(req, res) {
 
 http.createServer((req, res) => {
   handle(req, res).catch(error => {
-    if (!res.headersSent) sendJson(res, error.status || 500, { error: error.status ? error.message : 'Hitilafu ya server.' });
+    if (!res.headersSent) sendJson(res, error.status || 500, { error: error.status ? error.message : 'Server error.' });
     else res.destroy();
   });
 }).listen(PORT, '0.0.0.0', () => {

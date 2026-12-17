@@ -1,8 +1,8 @@
 # Kijuki Finance
 
-**Dhibiti Mapato na Matumizi.**
+**Track income and expenses.**
 
-A lightweight Swahili-first finance tracker for personal and business use.
+A lightweight English-language finance tracker for personal and business use.
 
 ## Features
 
@@ -10,7 +10,7 @@ A lightweight Swahili-first finance tracker for personal and business use.
 - Live totals and spending totals by category
 - Customer list and customer-linked income
 - Reports, CSV export, and JSON backup/restore
-- Tanzanian Shillings (Tsh), with dates formatted for East Africa
+- Tanzanian shillings (TSh), with dates formatted for East Africa
 - Password-protected access and server-side storage shared across devices
 
 ## Data and privacy
