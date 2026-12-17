@@ -194,24 +194,26 @@ tr.sel td{background:var(--soft)}
 .tog input:checked+span{background:var(--red);border-color:var(--red);color:#fff}
 .dec-input{font-weight:800}
 
-/* home: larger text, fills the screen */
-.home{display:flex;flex-direction:column;gap:18px;min-height:calc(100vh - 64px - 92px)}
+/* home */
+.home{display:flex;flex-direction:column;gap:14px;}
 .home .welcome{margin:0}
-.home .welcome h1{font-size:32px}
-.home .balance-card{flex:1.4;display:flex;flex-direction:column;justify-content:center;padding:34px 36px}
-.home .balance-card small{font-size:16px}
-.home .balance-value{font-size:clamp(38px,6vw,60px);margin-top:12px}
-.home .summary-grid,.home .action-row{margin:0;flex:1}
-.home .summary-card{display:flex;flex-direction:column;justify-content:center;padding:26px 28px}
-.home .summary-card small{font-size:16px}
-.home .summary-card b{font-size:30px;margin-top:8px}
-.home .action-row{flex:.8}
-.home .action-btn{font-size:20px}
-@media(max-width:800px){
-.home{min-height:calc(100vh - 56px - 62px);gap:14px}
 .home .welcome h1{font-size:26px}
-.home .balance-card{padding:28px 22px}
-.home .summary-card b{font-size:21px}
-.home .summary-card small{font-size:14px}
-.home .action-btn{font-size:17px}
+.home .balance-card{flex:none;min-height:150px;display:flex;flex-direction:column;justify-content:center;padding:26px 30px}
+.home .balance-card small{font-size:13px}
+.home .balance-value{font-size:clamp(30px,4.5vw,42px);margin-top:8px}
+.home .summary-grid,.home .action-row{margin:0;flex:none}
+.home .summary-card{display:flex;flex-direction:column;justify-content:center;padding:22px 24px;min-height:100px}
+.home .summary-card small{font-size:13px}
+.home .summary-card b{font-size:22px;margin-top:6px}
+.home .action-row{margin-top:2px}.home .action-btn{padding:20px}
+.home .action-btn{font-size:16px}
+@media(max-width:800px){
+.home{gap:12px}
+.home .welcome h1{font-size:22px}
+.home .balance-card{padding:22px 20px}
+.home .balance-value{font-size:30px}
+.home .summary-card{padding:14px 14px}
+.home .summary-card b{font-size:17px}
+.home .summary-card small{font-size:12px}
+.home .action-btn{font-size:15px}
 }
